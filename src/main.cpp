@@ -1,8 +1,11 @@
 #include "main.h"
 #include "lemlib/api.hpp" // IWYU pragma: keep
+#include "pros/misc.h"
 
-pros::MotorGroup left_motors({-1, -2, -3}, pros::MotorGears::blue); //configure motors with dt
-pros::MotorGroup right_motors({8, 9, 10}, pros::MotorGears::blue);
+pros::MotorGroup left_motors({1, -2, 3}, pros::MotorGears::blue); //configure motors with dt
+pros::MotorGroup right_motors({-8, 9, -10}, pros::MotorGears::blue);
+pros::MotorGroup lift({11, 20}, pros::MotorGears::green);
+pros::Motor ratchet_claw(6);
 
 lemlib::Drivetrain drivetrain(&left_motors,
                               &right_motors, 
@@ -15,12 +18,12 @@ lemlib::Drivetrain drivetrain(&left_motors,
 pros::Rotation horizontal_sensor(9); //configure sensors with dt
 pros::Rotation vertical_sensor(10);
 pros::Imu imu(11);
-lemlib::TrackingWheel horizontal_tracking_wheel(&horizontal_sensor, lemlib::Omniwheel::NEW_2, -5.75); //do offsets with dt
-lemlib::TrackingWheel vertical_tracking_wheel(&vertical_sensor, lemlib::Omniwheel::NEW_2, -2.5);
+//lemlib::TrackingWheel horizontal_tracking_wheel(&horizontal_sensor, lemlib::Omniwheel::NEW_2, -5.75); //do offsets with dt
+//lemlib::TrackingWheel vertical_tracking_wheel(&vertical_sensor, lemlib::Omniwheel::NEW_2, -2.5);
 
-lemlib::OdomSensors sensors(&vertical_tracking_wheel, 
+lemlib::OdomSensors sensors(nullptr, //&vertical_tracking_wheel, 
                             nullptr, 
-                            &horizontal_tracking_wheel, 
+                            nullptr, //&horizontal_tracking_wheel, 
                             nullptr, 
                             &imu 
 );
@@ -64,6 +67,9 @@ void initialize() {
     right_motors.set_gearing(pros::MotorGears::blue, 0);
     right_motors.set_gearing(pros::MotorGears::blue, 1);
     right_motors.set_gearing(pros::MotorGears::green, 2);
+
+    ratchet_claw.set_gearing(pros::MotorGears::green);
+
 	pros::lcd::initialize(); 
     chassis.calibrate();
     while (true) { 
@@ -102,5 +108,24 @@ void opcontrol() {
 		left_mg.move(dir - turn);                      // Sets left motor voltage
 		right_mg.move(dir + turn);                     // Sets right motor voltage
 		pros::delay(20);                               // Run for 20 ms then update
+        if (master.get_digital(DIGITAL_R1)) {
+         lift.move_velocity(100); // This is 100 because it's a 100rpm motor
+    }
+        else if (master.get_digital(DIGITAL_R2)) {
+        lift.move_velocity(-100);
+    }
+        else {
+        lift.move_velocity(0);
+    }
+        if (master.get_digital(DIGITAL_A)) {
+            ratchet_claw.move_velocity(100);
+        }
+        else if (master.get_digital(DIGITAL_B)) {
+            ratchet_claw.move_velocity(-100);
+        }
+        else {
+            ratchet_claw.move_velocity(0);
+        }
+    pros::delay(2);
+  }
 	}
-}
